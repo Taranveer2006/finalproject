@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Blackjack</title>
+    <link rel="stylesheet" href="./styles.css" />
+    <style>
+      /* Fallback styling: keeps the preview usable even if styles.css is not loaded. */
+      :root { --ink:#24160f; --paper:#f6e5b6; --gold:#f6cf68; --felt:#075c3d; }
+      * { box-sizing:border-box; }
+      html,body { min-height:100%; margin:0; }
+      body { background:#17120f; color:var(--paper); font-family:"Courier New",monospace; image-rendering:pixelated; }
+      button { font:inherit; cursor:pointer; }
+      .app-shell { min-height:100vh; overflow:hidden; }
+      .screen { min-height:100vh; display:grid; place-items:center; padding:3rem 1.25rem; transition:opacity 320ms ease,transform 420ms ease; }
+      .is-hidden { display:none !important; }
+      .fade-in { animation:screen-in 420ms ease both; }
+      .fade-out { animation:screen-out 260ms ease both; }
+      @keyframes screen-in { from { opacity:0; transform:scale(1.025); } to { opacity:1; transform:scale(1); } }
+      @keyframes screen-out { from { opacity:1; } to { opacity:0; } }
+      .title-screen,.table-screen { background-color:var(--felt); background-image:linear-gradient(rgba(3,42,28,.18),rgba(3,42,28,.18)),url("./assets/table-felt.png"); background-size:auto,128px 128px; }
+      .title-screen::before,.table-screen::before { content:""; position:fixed; inset:0; pointer-events:none; background:repeating-linear-gradient(0deg,rgba(0,0,0,.08) 0 2px,transparent 2px 4px); }
+      .title-panel,.table-panel { position:relative; width:min(90vw,720px); padding:clamp(2rem,7vw,5rem) 1rem; text-align:center; border:8px solid #3a1f13; outline:4px solid var(--gold); background:rgba(3,54,36,.82); box-shadow:12px 12px 0 rgba(0,0,0,.38); }
+      .eyebrow { color:var(--gold); font-size:.8rem; letter-spacing:.16em; margin:0 0 1.2rem; }
+      .title-logo { display:block; width:min(92%,560px); height:auto; margin:0 auto; image-rendering:pixelated; }
+      .subtitle { margin:1.6rem 0 3rem; color:#d7f2cb; }
+      .chip-row { display:flex; justify-content:center; gap:clamp(1.5rem,8vw,5rem); flex-wrap:wrap; }
+      .chip-button { width:225px; height:225px; padding:0; border:0; background:transparent; transition:transform 140ms ease,filter 140ms ease; }
+      .chip-button img { display:block; width:100%; height:100%; object-fit:contain; image-rendering:pixelated; }
+      .chip-button:hover,.chip-button:focus-visible { transform:translateY(-8px) scale(1.05); filter:brightness(1.15); }
+      .table-panel h2,.book-page h2 { font-size:clamp(1.8rem,5vw,3rem); color:#fff1ad; margin:.3rem 0 2rem; }
+      .table-placeholder { display:flex; justify-content:center; gap:1rem; margin:2rem; }
+      .card-placeholder { width:75px; height:105px; display:grid; place-items:center; color:#9e2d2d; background:#f8edca; border:5px solid #24160f; box-shadow:5px 5px 0 rgba(0,0,0,.4); font-size:2rem; }
+      .placeholder-copy { color:#d7f2cb; }
+      .back-button { margin-top:1.5rem; padding:.75rem 1rem; color:var(--ink); background:var(--gold); border:4px solid #3a1f13; box-shadow:4px 4px 0 #1b100b; font-weight:700; }
+      .rules-screen { background:#281b18; }
+      .rule-book { display:flex; width:min(94vw,850px); filter:drop-shadow(12px 12px 0 rgba(0,0,0,.4)); }
+      .book-spine { width:42px; background:#682c24; border:6px solid #1f100d; }
+      .book-page { position:relative; flex:1; min-height:650px; padding:2.5rem clamp(1.4rem,6vw,4.5rem); color:var(--ink); background:var(--paper); border:6px solid #1f100d; }
+      .book-header { border-bottom:4px solid #c29a5a; padding-bottom:1rem; }
+      .book-header .eyebrow { color:#88532a; } .book-page h2 { color:#682c24; text-shadow:2px 2px 0 #d1a566; margin-bottom:.2rem; }
+      .bookmarks { position:absolute; top:42px; right:-39px; display:grid; gap:8px; }
+      .bookmark { width:105px; padding:.65rem .4rem; border:4px solid #1f100d; border-left:0; color:white; text-align:left; font-weight:700; }
+      .bookmark.is-selected { transform:translateX(10px); } .bookmark-red { background:#a7362f; } .bookmark-yellow { background:#bd8d28; } .bookmark-blue { background:#2e6492; } .bookmark-purple { background:#744b8f; }
+      .rule-content { min-height:360px; padding:1.5rem 0; line-height:1.7; } .rule-content h3 { color:#682c24; margin-top:0; } .rule-content ul { padding-left:1.4rem; }
+      @media (max-width:620px) { .bookmarks { position:static; display:flex; flex-wrap:wrap; margin-top:1rem; } .bookmark { border-left:4px solid #1f100d; width:auto; } .bookmark.is-selected { transform:none; } .book-page { min-height:auto; } }
+    </style>
+  </head>
+  <body>
+    <main id="app" class="app-shell">
+      <section id="title-screen" class="screen title-screen" aria-labelledby="game-title">
+        <div class="title-panel">
+          <p class="eyebrow">TEAM STACK, CRACKLE, POP!</p>
+          <img id="game-title" class="title-logo" src="./logo.png" alt="Blackjack" />
+          <p class="subtitle">A game of chance and strategy</p>
+
+          <div class="chip-row" aria-label="Main menu">
+            <button class="chip-button" type="button" data-action="play" aria-label="Play">
+              <img src="./play-button.png" alt="Play" />
+            </button>
+            <button class="chip-button" type="button" data-action="rules" aria-label="Rules">
+              <img src="./rules-button.png" alt="Rules" />
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section id="mode-screen" class="screen table-screen is-hidden" aria-labelledby="mode-heading">
+        <div class="table-panel mode-panel" data-solo-setup>
+          <p class="eyebrow">BLACKJACK TABLE</p>
+          <img class="mode-logo" src="./logo.png" alt="Blackjack" />
+          <h2 id="mode-heading" class="mode-prompt">Choose how you want to play</h2>
+
+          <label for="solo-name">Your name</label>
+          <input id="solo-name" data-solo-name class="solo-name" type="text" maxlength="12" autocomplete="nickname" placeholder="Enter a name" />
+          <div class="mode-row" aria-label="Game mode">
+            <button class="mode-button" type="button" data-action="single-player" aria-label="Play Solo">
+              <img src="./assets/mode-single-player.png" alt="" />
+              <span>Play Solo</span>
+            </button>
+            <button class="mode-button" type="button" data-action="multiplayer" aria-label="Multiplayer">
+              <img src="./assets/mode-multiplayer.png" alt="" />
+            </button>
+          </div>
+
+          <p id="mode-message" data-solo-message class="table-status" role="status" aria-live="polite"></p>
+          <button class="back-button" type="button" data-action="home">Back to title</button>
+        </div>
+      </section>
+
+      <section id="lobby-screen" class="screen table-screen is-hidden" aria-labelledby="lobby-heading">
+        <div class="table-layout">
+          <img class="table-logo" src="./logo.png" alt="Blackjack" />
+
+          <div class="table-panel lobby-panel">
+            <h2 id="lobby-heading" class="lobby-heading">Join a table</h2>
+
+            <label class="lobby-label" for="player-name">Your name</label>
+            <input id="player-name" class="lobby-input" type="text" autocomplete="nickname"
+                   maxlength="12" placeholder="Up to 12 characters" />
+
+            <div class="lobby-options">
+              <section class="lobby-option" aria-labelledby="create-heading">
+                <h3 id="create-heading">New Table/Generate Code</h3>
+                <p>Start a room and share its CODE with friends. You will be the host.</p>
+                <button class="lobby-button create-button" type="button" data-action="create-room">Create room</button>
+              </section>
+
+              <section class="lobby-option" aria-labelledby="join-heading">
+                <h3 id="join-heading">Friend's table</h3>
+                <label class="lobby-label" for="room-code">Room code</label>
+                <input id="room-code" class="lobby-input code-input" type="text" autocomplete="off"
+                       autocapitalize="characters" spellcheck="false" maxlength="6" placeholder="AB12CD" />
+                <button class="lobby-button join-button" type="button" data-action="join-room">Join room</button>
+              </section>
+            </div>
+
+            <p id="lobby-message" class="lobby-message" role="alert" hidden></p>
+
+            <button class="back-button" type="button" data-action="home">Back to title</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="table-screen" class="screen table-screen is-hidden" aria-labelledby="table-heading">
+        <div class="table-layout">
+          <img class="table-logo" src="./logo.png" alt="Blackjack" />
+
+          <div class="table-panel game-table">
+            <p class="room-info">
+              <span id="room-code-info">Room code <strong id="room-code-label" class="room-code">------</strong></span>
+              <span id="solo-label" hidden>Solo table · Private</span>
+              <span id="room-count" class="room-count"></span>
+            </p>
+
+            <section class="dealer-area" aria-label="Dealer">
+              <p class="seat-name">Dealer</p>
+              <div id="dealer-cards" class="cards" aria-label="Dealer's cards"></div>
+              <p id="dealer-text" class="hand-text"></p>
+            </section>
+
+            <ol id="seats" class="seats" aria-label="Seats"></ol>
+
+            <p class="your-chips" aria-live="polite">
+              Your chips <strong id="chip-balance">-</strong>
+              <span id="chip-bet" class="chip-bet"></span>
+            </p>
+
+            <!-- bet before the deal: quick chips set the amount -->
+            <form id="bet-form" class="bet-form" novalidate>
+              <div class="chip-row" aria-label="Quick bet amounts">
+                <button class="bet-chip" type="button" data-chip="10">10</button>
+                <button class="bet-chip" type="button" data-chip="25">25</button>
+                <button class="bet-chip" type="button" data-chip="50">50</button>
+                <button class="bet-chip" type="button" data-chip="100">100</button>
+              </div>
+              <label class="lobby-label" for="bet-amount">Bet</label>
+              <input id="bet-amount" class="lobby-input bet-input" type="number" inputmode="numeric" min="10" max="500" step="1" value="10" />
+              <button class="table-button" type="submit">Place bet</button>
+            </form>
+            <button class="table-button" type="button" data-action="unbet" hidden>Cancel bet</button>
+
+            <!-- your turn: available moves for the active hand -->
+            <div id="action-bar" class="action-bar" aria-label="Your action">
+              <button class="table-button" type="button" data-move="hit" aria-keyshortcuts="H" title="Hit (H)">Hit</button>
+              <button class="table-button" type="button" data-move="stand" aria-keyshortcuts="S" title="Stand (S)">Stand</button>
+              <button class="table-button" type="button" data-move="double">Double down</button>
+              <button class="table-button" type="button" data-move="split">Split</button>
+            </div>
+
+            <p id="table-message" class="table-message" role="alert" hidden></p>
+
+            <div class="table-controls">
+              <button class="deal-button" type="button" data-action="deal" aria-label="Deal" aria-keyshortcuts="D" title="Deal (D)" disabled></button>
+              <button class="table-button next-round-button" type="button" data-action="next-round" disabled>Play next round</button>
+              <!-- table.js replaces this message; it only stays if the page was opened as a file -->
+              <p id="table-status" class="table-status" role="status" aria-live="polite">
+                Start the game with <code>npm start</code>, then open http://localhost:8080 to load the table.
+              </p>
+            </div>
+
+            <!-- End Game Button (SCRUM-53) -->
+            <button class="sprite-button end-game-button"
+                type="button"
+                data-action="endgame"
+                aria-label="End Game"
+                disabled>
+            </button>
+
+            <button class="back-button" type="button" data-action="home">Back to title</button>
+          </div>
+
+          <h2 id="table-heading" class="table-caption">Blackjack table</h2>
+        </div>
+      </section>
+
+<!-- Endgame Screen -->
+<section id="endgame-screen"
+         class="screen table-screen is-hidden"
+         aria-labelledby="endgame-heading">
+
+  <div class="table-panel endgame-panel">
+
+    <h2 id="endgame-heading">Game Over</h2>
+
+    <h3>Final Standings</h3>
+
+    <div id="final-standings" class="final-standings"></div>
+
+    <div class="endgame-buttons">
+
+      <button class="sprite-button play-again-button"
+              type="button"
+              data-action="replay"
+              aria-label="Play Again"
+              disabled>
+      </button>
+
+      <button class="sprite-button home-sprite-button"
+              type="button"
+              data-action="return-home"
+              aria-label="Return Home">
+      </button>
+
+    </div>
+
+  </div>
+</section>
+
+      <section id="rules-screen" class="screen rules-screen is-hidden" aria-labelledby="rules-heading">
+        <div class="rule-book">
+          <div class="book-spine" aria-hidden="true"></div>
+          <div class="book-page">
+            <div class="book-header">
+              <p class="eyebrow">PLAYER'S GUIDE</p>
+              <h2 id="rules-heading">Rules</h2>
+            </div>
+
+            <nav class="bookmarks" aria-label="Rule sections">
+              <button class="bookmark bookmark-red is-selected" type="button" data-rule="basics">Basics</button>
+              <button class="bookmark bookmark-yellow" type="button" data-rule="turn">Your turn</button>
+              <button class="bookmark bookmark-blue" type="button" data-rule="dealer">Dealer</button>
+              <button class="bookmark bookmark-purple" type="button" data-rule="winning">Winning</button>
+            </nav>
+
+            <article id="rule-content" class="rule-content"></article>
+            <button class="back-button" type="button" data-action="home">Back to title</button>
+          </div>
+        </div>
+      </section>
+    </main>
+    <script src="./app.js" defer></script>
+    <script src="./lobby.js" type="module"></script>
+    <script src="./solo.js" type="module"></script>
+    <script src="./table.js" type="module"></script>
+  </body>
+</html>

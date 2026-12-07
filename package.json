@@ -1,0 +1,18 @@
+{
+  "name": "finalproject",
+  "version": "1.0.0",
+  "description": "Dealer, winning and betting classes for the Multiplayer Blackjack website (Team Stack, Crackle, Pop!)",
+  "type": "module",
+  "main": "src/index.js",
+  "exports": "./src/index.js",
+  "scripts": {
+    "start": "node scripts/serve.js",
+    "test": "node --test",
+    "example": "node examples/play-one-round.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "UNLICENSED",
+  "private": true
+}
